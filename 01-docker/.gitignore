@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# Secrets and environment files
+# ---------------------------------------------------------------------------
+# .env holds real database passwords. Only .env.example (placeholders) is
+# committed. Docker Compose reads .env automatically but never needs it in Git.
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# ---------------------------------------------------------------------------
+# Local Docker data, logs and image exports
+# ---------------------------------------------------------------------------
+mysql-data/
+*.log
+*.tar
+*.tar.gz
+
+# ---------------------------------------------------------------------------
+# Editors and operating systems
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

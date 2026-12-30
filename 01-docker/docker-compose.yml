@@ -1,0 +1,96 @@
+# Docker Compose (V2) definition for the Flask + MySQL two-tier application.
+#
+# Prerequisites:
+#   cp .env.example .env   # then edit the placeholders
+#
+# Everyday commands:
+#   docker compose up -d --build     # build + start in the background
+#   docker compose ps                # check status and health
+#   docker compose logs -f           # follow logs
+#   docker compose down              # stop + remove containers (data stays)
+#   docker compose down -v           # DESTRUCTIVE: also deletes the MySQL data volume
+#
+# Compose V2 files do not need a top-level "version:" key; it is obsolete.
+name: flask-mysql-app
+
+services:
+  # -------------------------------------------------------------------------
+  # Database tier: official MySQL 8.0 image.
+  # -------------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    environment:
+      # `${VAR:?message}` makes Compose stop with "message" if VAR is unset, so
+      # a missing .env fails loudly instead of starting a database with an
+      # empty or guessable password.
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      # The official image creates this database and user on first start only.
+      MYSQL_DATABASE: ${MYSQL_DB:?set MYSQL_DB in .env}
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+    volumes:
+      # Persistent named volume. Without this line, every "docker compose up"
+      # would start with an empty database and all messages would be lost.
+      - mysql_data:/var/lib/mysql
+    networks:
+      - app-network
+    # NO "ports:" section on purpose. MySQL is reachable only from containers
+    # on app-network; port 3306 is never published on the EC2 host.
+    healthcheck:
+      # `$$` is escaped to `$` for Compose, so the password is expanded inside
+      # the container at check time rather than when Compose parses this file.
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # First start initialises the data directory, which can take 30s+.
+      start_period: 30s
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------------
+  # Web tier: Flask served by Gunicorn, built from ./Dockerfile.
+  # -------------------------------------------------------------------------
+  flask:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-flask-mysql-app}:${IMAGE_TAG:-1.0.0}
+    environment:
+      # "mysql" is the Compose service name below. On the user-defined bridge
+      # network Docker's embedded DNS resolves it to the MySQL container.
+      # It is NOT "localhost": inside this container localhost is this container.
+      MYSQL_HOST: mysql
+      MYSQL_PORT: "3306"
+      MYSQL_USER: ${MYSQL_USER:?set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_DB: ${MYSQL_DB:?set MYSQL_DB in .env}
+      # FLASK_DEBUG is deliberately not set: the image never runs debug mode.
+    ports:
+      # host:container. Only Flask is published; MySQL stays internal.
+      - "${APP_PORT:-5000}:5000"
+    depends_on:
+      mysql:
+        # Compose waits for the MySQL healthcheck to pass before starting
+        # Flask, instead of merely waiting for the container to exist.
+        condition: service_healthy
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+# Named volume for MySQL data. Docker manages where it lives on the host
+# (typically /var/lib/docker/volumes/...), which is why it survives
+# "docker compose down" but is deleted by "docker compose down -v".
+volumes:
+  mysql_data:
+
+# User-defined bridge network. Containers on it can resolve each other by
+# service name and reach each other on any port. Only Flask is published.
+networks:
+  app-network:
+    driver: bridge

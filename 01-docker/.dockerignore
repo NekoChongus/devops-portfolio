@@ -1,0 +1,37 @@
+# Files and folders that should NOT be sent to the Docker daemon as part of the
+# build context. A smaller context means faster builds and fewer secrets that
+# could accidentally end up in an image layer.
+#
+# Anything the Dockerfile actually COPYs (app.py, requirements.txt, templates/)
+# must NOT be listed here.
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Docs and scripts are not needed inside the runtime image
+*.md
+docs/
+scripts/
+
+# Secrets and local configuration - never bake these into an image
+.env
+.env.*
+!.env.example
+
+# Compose and Docker build files
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Local Python artefacts (not used in this project, but common)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local data / logs
+mysql-data/
+*.log
