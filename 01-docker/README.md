@@ -10,11 +10,12 @@ will later be reused for Kubernetes (kubeadm), Amazon EKS, Helm and a CI/CD pipe
 > virtual environment, a Flask test-client run with a fake database, Compose YAML validation
 > against the official Compose Specification schema, and a static consistency check across
 > `app.py`, the Dockerfile, Compose and `.env.example`
-> (results are listed in [section 18](#18-application-testing)). I then **deployed the stack with
-> Docker Compose and confirmed in the MySQL CLI that a message submitted through the app was
-> saved in the `messages` table.** I did not capture terminal output or screenshots of that run,
-> so the build and deployment sections below explain the steps as a runbook rather than quoting
-> a session log. The image has not been pushed to Docker Hub yet (section 16).
+> (results are listed in [section 18](#18-application-testing)). I then **installed Docker on my
+> EC2 instance, deployed the stack there with Docker Compose, and confirmed in the MySQL CLI that
+> a message submitted through the app was saved in the `messages` table.** I did not capture
+> terminal output or screenshots of that run, so the build and deployment sections below explain
+> the steps as a runbook rather than quoting a session log. The image has not been pushed to
+> Docker Hub yet (section 16).
 
 ---
 
@@ -1638,8 +1639,9 @@ Two Compose subtleties worth knowing:
 ### 17.5 Complete deployment on EC2 from zero
 
 This is the full runbook, written so the whole stack can be rebuilt from a blank instance. It is
-the sequence I followed to deploy this project. Step 0 is buying nothing: everything below happens
-on the single instance from section 9.
+the sequence I followed on my own EC2 instance: install Docker, configure `.env`, then deploy with
+Docker Compose. Step 0 is buying nothing: everything below happens on the single instance from
+section 9.
 
 ```bash
 # 0. From my laptop: copy the project to the instance
@@ -1858,11 +1860,11 @@ docker run --rm flask-mysql-app:1.0.0 sh -c 'ls -la /app; ls -la /app/.env 2>&1 
 
 ### 18.6 Manual verification checklist
 
-Use this checklist when you deploy. In my own run I confirmed the core data path — a message
-submitted through the app appears in the `SELECT ... FROM messages` query — but I have not
-recorded terminal output or screenshots for the other items yet, so I am leaving the boxes
-unticked rather than claiming checks I cannot show. Copy the block into an issue or notes and tick
-each line as you verify it.
+Use this checklist when you deploy. On my own EC2 instance I installed Docker, deployed the stack
+with Docker Compose and confirmed the core data path — a message submitted through the app appears
+in the `SELECT ... FROM messages` query — but I have not recorded terminal output or screenshots
+for the other items yet, so I am leaving the boxes unticked rather than claiming checks I cannot
+show. Copy the block into an issue or notes and tick each line as you verify it.
 
 - [ ] `lsb_release -a` shows Ubuntu 22.04 or 24.04; `uname -m` is `x86_64` or `aarch64`
 - [ ] Security group: 22 from my IP, 5000 from my IP, **no 3306 rule**
@@ -1906,11 +1908,11 @@ I did these static and local checks on my Windows laptop without Docker:
 
 The local checks above could not prove the stack would work, because they need Docker or AWS:
 `docker build`, the container's Gunicorn health check, `docker compose up`, MySQL initialisation,
-volumes, networking on a real Docker daemon, and the EC2 steps. **After writing this I ran the
-deployment and verified the result in SQL: a message submitted through the app was stored in the
-`messages` table and read back in the MySQL CLI.** That confirms the full browser -> Gunicorn ->
-Flask -> MySQL path works. I have not yet captured terminal output or screenshots for the
-individual checklist items above.
+volumes, networking on a real Docker daemon, and the EC2 steps. **After writing this I installed
+Docker on my EC2 instance, deployed the stack there with Docker Compose and verified the result in
+SQL: a message submitted through the app was stored in the `messages` table and read back in the
+MySQL CLI.** That confirms the full browser -> Gunicorn -> Flask -> MySQL path works on EC2. I
+have not yet captured terminal output or screenshots for the individual checklist items above.
 
 ---
 
