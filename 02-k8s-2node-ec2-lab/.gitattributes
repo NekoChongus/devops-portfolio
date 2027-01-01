@@ -1,0 +1,4 @@
+# Keep every text file LF, so shell snippets copied out of the Markdown do not
+# pick up a trailing carriage return on Windows checkouts.
+*.sh text eol=lf
+* text=auto eol=lf

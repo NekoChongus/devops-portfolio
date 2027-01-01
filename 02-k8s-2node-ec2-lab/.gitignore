@@ -1,0 +1,67 @@
+# ---------------------------------------------------------------------------
+# Secrets and credentials - never commit these
+# ---------------------------------------------------------------------------
+# EC2 key pairs. Losing one is annoying; leaking one is worse.
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
+
+# kubeadm's cluster-admin credential. Equivalent to root on the cluster.
+admin.conf
+kubeconfig
+kubeconfig.*
+*.kubeconfig
+.kube/
+**/.kube/
+
+# Environment files (AWS keys, tokens, anything injected at deploy time)
+.env
+.env.*
+!.env.example
+
+# Files whose *names* suggest they hold credentials. Deliberately broad: a
+# false positive here costs one `git add -f`, a false negative leaks a token.
+*token*
+*token*.txt
+*secret*
+*credential*
+*password*
+*.htpasswd
+
+# kubeadm output pasted while debugging (join commands, bootstrap tokens)
+join-command*
+*.join
+
+# ---------------------------------------------------------------------------
+# Terraform (in case the instances are ever rebuilt with IaC)
+# ---------------------------------------------------------------------------
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ---------------------------------------------------------------------------
+# Local / OS / editor noise
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.log
+logs/
+
+# Python venv, in case helper scripts are added later
+.venv/
+__pycache__/
+*.py[cod]

@@ -1,0 +1,104 @@
+# Test workload: two nginx replicas behind a NodePort Service.
+#
+# Apply from the control plane:
+#   kubectl apply -f manifests/nginx.yaml
+#
+# The control plane is tainted (node-role.kubernetes.io/control-plane:NoSchedule),
+# so kubeadm's default scheduling puts both replicas on the worker. No
+# nodeSelector or toleration is needed, and none is set here on purpose: it lets
+# the scheduler do its normal job and demonstrates that the taint is working.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx
+  labels:
+    app: nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      # Keep pods spread across nodes if the cluster ever grows. With one
+      # schedulable node both replicas land there anyway; "preferred" means the
+      # scheduler does not block if it cannot satisfy this.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: nginx
+      containers:
+        - name: nginx
+          # Pinned tag: 'latest' makes rollouts impossible to reason about.
+          image: nginx:1.27-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            # Sized for c7i-flex.large (2 vCPU / 4 GiB). Requests are what the
+            # scheduler uses; limits keep a runaway container from starving
+            # kubelet and containerd on the same small node.
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            # The official nginx image starts its master process as root and
+            # drops to the nginx user for workers, so runAsNonRoot would make
+            # the kubelet refuse to start it. Instead, drop every capability
+            # except the one needed to bind port 80, and block setuid binaries.
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+              add:
+                - NET_BIND_SERVICE
+            readOnlyRootFilesystem: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx
+  labels:
+    app: nginx
+spec:
+  # NodePort keeps the demo reachable without an ingress controller or a load
+  # balancer. 30080 is inside the 30000-32767 range allowed by the security
+  # group; delete this line to let Kubernetes pick a port at random.
+  type: NodePort
+  selector:
+    app: nginx
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080
+      protocol: TCP

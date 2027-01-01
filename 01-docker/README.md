@@ -1,8 +1,10 @@
 # Project 01: Flask Application Deployment Using Docker and Docker Compose
 
 **DevOps portfolio — Stage 1 of 5.** One Flask + MySQL two-tier application, deployed first by
-hand with Docker primitives and then with Docker Compose. The same application and the same image
-will later be reused for Kubernetes (kubeadm), Amazon EKS, Helm and a CI/CD pipeline.
+hand with Docker primitives and then with Docker Compose. Project 02
+([`02-k8s-2node-ec2-lab/`](../02-k8s-2node-ec2-lab/README.md)) builds a two-node Kubernetes
+cluster from scratch with kubeadm and Flannel; later stages cover Amazon EKS, Helm and a CI/CD
+pipeline.
 
 > **Project status — honest note.** I wrote and reviewed every file in this directory and ran
 > the local checks that do not need Docker: Bash syntax checks, ShellCheck and hadolint on all
@@ -85,14 +87,15 @@ volumes.
 ### Where this project is going
 
 ```text
-Project 01  Docker + Docker Compose          <- this repository  (implemented here)
-Project 02  Kubernetes with kubeadm          <- later, same image and app
-Project 03  Amazon EKS                       <- later
-Project 04  Helm chart                       <- later
-Project 05  CI/CD with GitHub Actions        <- later
+Project 01  Docker + Docker Compose           <- this folder
+Project 02  Kubernetes with kubeadm + Flannel <- ../02-k8s-2node-ec2-lab (nginx test workload)
+Project 03  Amazon EKS                        <- later
+Project 04  Helm chart                        <- later
+Project 05  CI/CD with GitHub Actions         <- later
 ```
 
-Nothing from Projects 02-05 is implemented here. Section 22 lists what I plan to do next.
+Project 02 is a separate kubeadm cluster lab; it does not use this Flask app yet. Projects 03-05
+are not in the portfolio yet. Section 22 lists what I plan to do next for this project.
 
 ---
 
@@ -498,7 +501,9 @@ devops-portfolio/
 
 The parent folder `devops-portfolio/` is the umbrella repository for all five projects, with each
 project in its own numbered folder. This folder is published as `01-docker/` at
-<https://github.com/NekoChongus/devops-portfolio> (section 20.5 shows the commands used).
+<https://github.com/NekoChongus/devops-portfolio>, next to Project 02 in
+[`02-k8s-2node-ec2-lab/`](../02-k8s-2node-ec2-lab/README.md) (section 20.5 shows the commands used
+for this folder).
 
 ---
 
@@ -2023,8 +2028,9 @@ docker images | grep flask-mysql-app
 
 This folder is published as `01-docker/` in the public repository
 <https://github.com/NekoChongus/devops-portfolio>. That repository is the umbrella for all five
-projects, each in its own numbered folder; later stages are added as `02-...`, `03-...` and so on
-next to `01-docker/`.
+projects, each in its own numbered folder; Project 02 lives in
+[`02-k8s-2node-ec2-lab/`](../02-k8s-2node-ec2-lab/README.md), and later stages are added as
+`03-...` and so on next to `01-docker/`.
 
 The commands used, run from `devops-portfolio/`:
 
@@ -2121,6 +2127,7 @@ over this project.
    message timestamps and pagination, and a rate limit.
 10. **Image hardening** — multi-stage build or smaller base, pin base images by digest, build for
     `linux/amd64` and `linux/arm64`, and scan with Trivy in CI.
-11. **Kubernetes, EKS, Helm, CI/CD** — Projects 02-05 of the portfolio, reusing this application,
-    image tagging convention and environment-variable contract.
+11. **Run this app on Project 02, then EKS, Helm and CI/CD** — deploy the Flask + MySQL stack
+    (instead of the nginx test workload) on the kubeadm cluster from Project 02, then carry it
+    through Projects 03-05 reusing the image tagging convention and environment-variable contract.
 
